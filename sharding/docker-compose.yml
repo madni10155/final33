@@ -1,0 +1,46 @@
+# A small sharded MongoDB cluster for development and demos.
+#
+#   configsvr    keeps the map: which chunk of data lives on which shard
+#   shard1/2     two shards, each one holds part of the data
+#   mongos       the router. The app talks ONLY to this (localhost:27017) and never to a shard
+#   cluster-init one-off helper: starts the replica sets and registers the two shards, then exits
+#
+# No passwords: for local development only, so the router is bound to 127.0.0.1 (this computer).
+# Start:  docker compose up -d        Stop:  docker compose down        Wipe all data:  docker compose down -v
+name: vehicle-rental-cluster
+
+services:
+  configsvr:
+    image: mongo:7
+    command: ["mongod", "--configsvr", "--replSet", "cfgrs", "--port", "27019", "--bind_ip_all"]
+    volumes: ["configsvr-data:/data/db"]
+
+  shard1:
+    image: mongo:7
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018", "--bind_ip_all"]
+    volumes: ["shard1-data:/data/db"]
+
+  shard2:
+    image: mongo:7
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018", "--bind_ip_all"]
+    volumes: ["shard2-data:/data/db"]
+
+  mongos:
+    image: mongo:7
+    command: ["mongos", "--configdb", "cfgrs/configsvr:27019", "--bind_ip_all", "--port", "27017"]
+    depends_on: [configsvr, shard1, shard2]
+    restart: on-failure # mongos can't start until the config server is initialised, so it simply retries
+    ports: ["127.0.0.1:${MONGOS_PORT:-27017}:27017"]
+
+  cluster-init:
+    image: mongo:7
+    depends_on: [configsvr, shard1, shard2, mongos]
+    restart: "no"
+    volumes: ["./init-cluster.sh:/init-cluster.sh:ro"]
+    # `tr -d '\r'` strips Windows line endings, in case the script was saved with them
+    entrypoint: ["bash", "-c", "tr -d '\\r' < /init-cluster.sh | bash"]
+
+volumes:
+  configsvr-data:
+  shard1-data:
+  shard2-data:

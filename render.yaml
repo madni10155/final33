@@ -1,0 +1,21 @@
+# Render "Blueprint": tells Render how to build and run the site, so you only fill in the database address.
+# Dashboard: New > Blueprint > pick your GitHub repository > fill in MONGO_URI and ADMIN_PASSWORD when asked > Apply.
+services:
+  - type: web
+    name: vehicle-rental-manager
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: MONGO_URI # your Atlas connection string; Render asks for it, it is never stored in the code
+        sync: false
+      - key: ADMIN_PASSWORD # type a NEW admin password (8+ characters); at start-up the site creates (or updates) admin@rental.pk with it
+        sync: false
+      - key: DB_NAME
+        value: vehicle_rental
+      - key: SECRET_KEY # Render makes a long random value for you
+        generateValue: true
+      - key: COOKIE_SECURE # login cookie only travels over https
+        value: "1"

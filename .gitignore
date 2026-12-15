@@ -1,0 +1,9 @@
+# secrets: .env holds the database password, never upload it
+.env
+# private Python packages folder and caches
+venv/
+__pycache__/
+.pytest_cache/
+# the Cloudflare tunnel program, if you download it into this folder
+cloudflared.exe
+.venv/
