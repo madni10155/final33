@@ -12,6 +12,7 @@ from app import create_app
 USERS = [
     {"name": "Admin", "email": "admin@rental.pk", "password": "admin123", "role": "admin"},
     {"name": "Demo Customer", "email": "customer@rental.pk", "password": "customer123", "role": "customer"},
+    {"name": "Talha Sheikh", "email": "talha.sheikh2@mail.pk", "password": "customer123", "role": "customer"},
 ]
 
 # daily rates are in PKR
